@@ -22,11 +22,30 @@ In de hoofdmap staat de demo voor handtracking. De [momentopname van de gamecode
 
 Gebruik Unity 6.2 (6000.2.2f1). Sluit het project in de Unity Editor voordat je de tests uitvoert. Je hebt geen headset nodig. Pas het pad naar Unity aan als je het ergens anders hebt geïnstalleerd.
 
+De opdrachten stoppen bij een mislukte test en schrijven per run nieuwe logbestanden. Zo kan een oude succesmelding geen nieuwe fout verbergen.
+
 ```powershell
 $unity = 'C:\Program Files\Unity\Hub\Editor\6000.2.2f1\Editor\Unity.exe'
 $project = (Get-Location).Path # Voer dit uit vanuit de projectmap.
-Start-Process $unity -Wait -ArgumentList "-batchmode -nographics -quit -projectPath `"$project`" -executeMethod SkylineTrackingChecks.Run -logFile `"$project\tracking-checks.log`""
-Start-Process $unity -Wait -ArgumentList "-batchmode -nographics -quit -projectPath `"$project`" -executeMethod SkylineModeTapChecks.Run -logFile `"$project\mode-tap-checks.log`""
+if (!(Test-Path -LiteralPath (Join-Path $project 'ProjectSettings\ProjectVersion.txt'))) {
+    throw 'Open eerst de Unity-projectmap.'
+}
+$logs = Join-Path ([IO.Path]::GetTempPath()) "spider-hand-checks-$([guid]::NewGuid().ToString('N'))"
+New-Item -ItemType Directory -Path $logs | Out-Null
+
+function Invoke-SpiderCheck($method, $marker, $file) {
+    $log = Join-Path $logs $file
+    $args = '-batchmode -nographics -quit -projectPath "{0}" -executeMethod {1} -logFile "{2}"' -f $project, $method, $log
+    $run = Start-Process -FilePath $unity -Wait -PassThru -WindowStyle Hidden -ArgumentList $args
+    if ($run.ExitCode -ne 0 -or !(Test-Path -LiteralPath $log) -or
+        !(Select-String -LiteralPath $log -SimpleMatch -Pattern $marker -Quiet)) {
+        throw "$method is niet geslaagd (exitcode $($run.ExitCode)). Log: $log"
+    }
+    Write-Output "$marker | $log"
+}
+
+Invoke-SpiderCheck 'SkylineTrackingChecks.Run' 'SKYLINE_TRACKING_OK' 'tracking-checks.log'
+Invoke-SpiderCheck 'SkylineModeTapChecks.Run' 'SKYLINE_MODE_TAP_OK' 'mode-tap-checks.log'
 ```
 
-Zoek naar `SKYLINE_TRACKING_OK` in `tracking-checks.log` en naar `SKYLINE_MODE_TAP_OK` in `mode-tap-checks.log`. De tests spelen webgebaren, polstikken en trackingonderbrekingen na met 45, 72, 90 en 120 metingen per seconde. Ze meten niet hoe snel het spel draait op de headset.
+De tests spelen webgebaren, polstikken en trackingonderbrekingen na met 45, 72, 90 en 120 metingen per seconde. Ze meten niet hoe snel het spel draait op de headset.
