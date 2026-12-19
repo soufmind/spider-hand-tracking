@@ -20,32 +20,12 @@ In de hoofdmap staat de demo voor handtracking. De [momentopname van de gamecode
 
 ## Handtracking testen
 
-Gebruik Unity 6.2 (6000.2.2f1). Sluit het project in de Unity Editor voordat je de tests uitvoert. Je hebt geen headset nodig. Pas het pad naar Unity aan als je het ergens anders hebt geïnstalleerd.
-
-De opdrachten stoppen bij een mislukte test en schrijven per run nieuwe logbestanden. Zo kan een oude succesmelding geen nieuwe fout verbergen.
+Gebruik Unity 6.2 (6000.2.2f1). Sluit de Unity Editor voor dit project. Voer vanuit de hoofdmap van de repository uit:
 
 ```powershell
-$unity = 'C:\Program Files\Unity\Hub\Editor\6000.2.2f1\Editor\Unity.exe'
-$project = (Get-Location).Path # Voer dit uit vanuit de projectmap.
-if (!(Test-Path -LiteralPath (Join-Path $project 'ProjectSettings\ProjectVersion.txt'))) {
-    throw 'Open eerst de Unity-projectmap.'
-}
-$logs = Join-Path ([IO.Path]::GetTempPath()) "spider-hand-checks-$([guid]::NewGuid().ToString('N'))"
-New-Item -ItemType Directory -Path $logs | Out-Null
-
-function Invoke-SpiderCheck($method, $marker, $file) {
-    $log = Join-Path $logs $file
-    $args = '-batchmode -nographics -quit -projectPath "{0}" -executeMethod {1} -logFile "{2}"' -f $project, $method, $log
-    $run = Start-Process -FilePath $unity -Wait -PassThru -WindowStyle Hidden -ArgumentList $args
-    if ($run.ExitCode -ne 0 -or !(Test-Path -LiteralPath $log) -or
-        !(Select-String -LiteralPath $log -SimpleMatch -Pattern $marker -Quiet)) {
-        throw "$method is niet geslaagd (exitcode $($run.ExitCode)). Log: $log"
-    }
-    Write-Output "$marker | $log"
-}
-
-Invoke-SpiderCheck 'SkylineTrackingChecks.Run' 'SKYLINE_TRACKING_OK' 'tracking-checks.log'
-Invoke-SpiderCheck 'SkylineModeTapChecks.Run' 'SKYLINE_MODE_TAP_OK' 'mode-tap-checks.log'
+.\tools\Test-HandTracking.ps1
 ```
 
-De tests spelen webgebaren, polstikken en trackingonderbrekingen na met 45, 72, 90 en 120 metingen per seconde. Ze meten niet hoe snel het spel draait op de headset.
+Staat Unity op een andere plek? Geef het pad naar Unity.exe op met `-Unity`. Je hebt geen headset nodig.
+
+Het script test het webgebaar, loslaten en trackingverlies, en controleert of beide handen onafhankelijk kunnen schieten en herstellen. Beide checks draaien met 45, 72, 90 en 120 metingen per seconde. Het script stopt bij de eerste fout en toont het logpad. Dit zijn simulaties, geen tests van de prestaties op een headset.
