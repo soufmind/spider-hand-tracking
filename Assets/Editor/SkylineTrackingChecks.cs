@@ -60,8 +60,7 @@ public static class SkylineTrackingChecks
         Vector3 quick = Quaternion.Euler(0,40f,0)*Vector3.forward;
         Check(Vector3.Angle(SkylineGesture.SmoothAim(Vector3.forward,subtle,1f/72),Vector3.forward)<.6f,"jitter is reduced");
         Check(Vector3.Angle(SkylineGesture.SmoothAim(Vector3.forward,quick,1f/72),Vector3.forward)>16f,"quick turns stay responsive");
-        Debug.Log("SKYLINE_TRACKING_OK synthetic poses, noise, dropout and release at four sample rates");
+        SkylineModeTapChecks.Run();
+        Debug.Log("SKYLINE_TRACKING_OK synthetic poses, noise, dropout, release and wrist taps at four sample rates");
     }
 }
-
-
