@@ -60,6 +60,24 @@ public static class SkylineTrackingChecks
         Vector3 quick = Quaternion.Euler(0,40f,0)*Vector3.forward;
         Check(Vector3.Angle(SkylineGesture.SmoothAim(Vector3.forward,subtle,1f/72),Vector3.forward)<.6f,"jitter is reduced");
         Check(Vector3.Angle(SkylineGesture.SmoothAim(Vector3.forward,quick,1f/72),Vector3.forward)>16f,"quick turns stay responsive");
+        foreach (float fps in new float[] { 45, 72, 90, 120 })
+        {
+            float dt = 1f / fps;
+            Vector3 target = Quaternion.Euler(0, 40f, 0) * Vector3.forward;
+            Vector3 aim = SkylineGesture.SmoothAim(Vector3.zero, target, dt);
+            Check(Vector3.Angle(aim, target) < .1f, "the first valid aim sample has no artificial delay");
+            aim = Vector3.forward;
+            float lastError = Vector3.Angle(aim, target);
+            for (int i = 0; i < Mathf.CeilToInt(.2f / dt); i++)
+            {
+                aim = SkylineGesture.SmoothAim(aim, target, dt);
+                float error = Vector3.Angle(aim, target);
+                Check(error <= lastError + .1f, "aim approaches a held direction without oscillating");
+                lastError = error;
+            }
+            Check(lastError < 1f, "sustained aim settles at every sample rate");
+        }
+
         SkylineModeTapChecks.Run();
         Debug.Log("SKYLINE_TRACKING_OK synthetic poses, noise, dropout, release and wrist taps at four sample rates");
     }
